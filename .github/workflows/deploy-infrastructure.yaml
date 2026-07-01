@@ -237,9 +237,9 @@ jobs:
           --output text)
         echo "ssl-certificate-arn=$SSL_CERT_ARN" >> $GITHUB_OUTPUT
 
-  # ==========================================
+  # =========================================
   # DEPLOY DATABASE
-  # ==========================================
+  # =========================================
   deploy-database:
     name: Deploy RDS MySQL Database
     needs: deploy-networking
