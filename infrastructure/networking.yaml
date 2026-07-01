@@ -33,8 +33,6 @@ Resources:
       Tags:
         - Key: Name
           Value: wordpress-vpc
-
-  # AVAILABILITY ZONE 1 (Index 0)
   PublicSubnet1:
     Type: AWS::EC2::Subnet
     Properties:
