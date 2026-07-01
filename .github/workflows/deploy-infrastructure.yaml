@@ -119,6 +119,7 @@ jobs:
       public-subnet-2: ${{ steps.exports.outputs.public-subnet-2 }}
       ecs-security-group: ${{ steps.exports.outputs.ecs-security-group }}
       alb-security-group: ${{ steps.exports.outputs.alb-security-group }}
+      ssl-certificate-arn: ${{ steps.exports.outputs.ssl-certificate-arn }}
     
     steps:
     - name: Checkout Code
@@ -228,6 +229,13 @@ jobs:
           --query 'StackResourceDetail.PhysicalResourceId' \
           --output text)
         echo "alb-security-group=$ALB_SG" >> $GITHUB_OUTPUT
+
+        SSL_CERT_ARN=$(aws cloudformation describe-stacks \
+          --stack-name "${{ env.STACK_PREFIX }}-networking" \
+          --region "${{ env.AWS_REGION }}" \
+          --query 'Stacks[0].Outputs[?OutputKey==`SslCertificateArn`].OutputValue' \
+          --output text)
+        echo "ssl-certificate-arn=$SSL_CERT_ARN" >> $GITHUB_OUTPUT
 
   # ==========================================
   # DEPLOY DATABASE
@@ -436,10 +444,12 @@ jobs:
             SecurityGroupId=${{ needs.deploy-networking.outputs.ecs-security-group }} \
             LoadBalancerSubnetIds='${{ needs.deploy-networking.outputs.public-subnet-1 }},${{ needs.deploy-networking.outputs.public-subnet-2 }}' \
             LoadBalancerSecurityGroupId=${{ needs.deploy-networking.outputs.alb-security-group }} \
+            HostedZoneId=Z06560653HHLUZYIU86O4 \
+            DomainName=marmil.co \
+            SslCertificateArn=${{ needs.deploy-networking.outputs.ssl-certificate-arn }} \
             TaskExecutionRoleArn=$TASK_EXEC_ROLE \
             TaskRoleArn=$TASK_ROLE \
-            DatabaseEndpoint=${{ needs.deploy-database.outputs.db-endpoint }} \
-            WordPressHostname=marmil.co
+            DatabaseEndpoint=${{ needs.deploy-database.outputs.db-endpoint }}
         
         STACK_ID=$(aws cloudformation describe-stacks \
           --stack-name ${{ env.STACK_PREFIX }}-ecs \

@@ -235,73 +235,6 @@ Resources:
           Value: wordpress-container-sg
 
   # ==========================================
-  # APPLICATION LOAD BALANCER & TARGET GROUPS
-  # ==========================================
-  ApplicationLoadBalancer:
-    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
-    Properties:
-      Name: wordpress-alb
-      Scheme: internet-facing
-      Type: application
-      SecurityGroups:
-        - !Ref LoadBalancerSecurityGroup
-      Subnets:
-        - !Ref PublicSubnet1
-        - !Ref PublicSubnet2
-      Tags:
-        - Key: Name
-          Value: wordpress-alb
-
-  AlbTargetGroup:
-    Type: AWS::ElasticLoadBalancingV2::TargetGroup
-    Properties:
-      Name: wordpress-tg
-      VpcId: !Ref VPC
-      Protocol: HTTP
-      Port: 8080
-      TargetType: ip
-      HealthCheckProtocol: HTTP
-      HealthCheckPort: "8080"
-      HealthCheckPath: /wp-login.php
-      HealthCheckIntervalSeconds: 30
-      HealthCheckTimeoutSeconds: 5
-      HealthyThresholdCount: 2
-      UnhealthyThresholdCount: 3
-      Tags:
-        - Key: Name
-          Value: wordpress-alb-tg
-
-  # ==========================================
-  # ALB LISTENERS (WITH FORCE HTTPS REDIRECT)
-  # ==========================================
-  HttpListener:
-    Type: AWS::ElasticLoadBalancingV2::Listener
-    Properties:
-      LoadBalancerArn: !Ref ApplicationLoadBalancer
-      Protocol: HTTP
-      Port: 80
-      DefaultActions:
-        - Type: redirect
-          RedirectConfig:
-            Protocol: HTTPS
-            Port: "443"
-            Host: "#{host}"
-            Path: "/#{path}"
-            Query: "#{query}"
-            StatusCode: HTTP_301
-
-  HttpsListener:
-    Type: AWS::ElasticLoadBalancingV2::Listener
-    Properties:
-      LoadBalancerArn: !Ref ApplicationLoadBalancer
-      Protocol: HTTPS
-      Port: 443
-      Certificates:
-        - CertificateArn: !Ref SslCertificate
-      DefaultActions:
-        - Type: forward
-          TargetGroupArn: !Ref AlbTargetGroup
-  # ==========================================
   # RDS SECURITY GROUP
   # ==========================================
   RDSSecurityGroup:
@@ -337,29 +270,7 @@ Resources:
         - Key: Name
           Value: wordpress-ssl-cert
 
-  WordPressDomainRecord:
-    Type: AWS::Route53::RecordSet
-    Properties:
-      HostedZoneId: !Ref HostedZoneId
-      Name: !Ref DomainName
-      Type: A
-      AliasTarget:
-        HostedZoneId: !GetAtt ApplicationLoadBalancer.CanonicalHostedZoneID
-        DNSName: !GetAtt ApplicationLoadBalancer.DNSName
-
-  WordPressWwwDomainRecord:
-    Type: AWS::Route53::RecordSet
-    Properties:
-      HostedZoneId: !Ref HostedZoneId
-      Name: !Sub "www.${DomainName}"
-      Type: A
-      AliasTarget:
-        HostedZoneId: !GetAtt ApplicationLoadBalancer.CanonicalHostedZoneID
-        DNSName: !GetAtt ApplicationLoadBalancer.DNSName
 Outputs:
-  ApplicationLoadBalancerDNSName:
-    Description: "DNS name of the Application Load Balancer"
-    Value: !GetAtt ApplicationLoadBalancer.DNSName
   VPCId:
     Description: "VPC ID for the WordPress deployment"
     Value: !Ref VPC
