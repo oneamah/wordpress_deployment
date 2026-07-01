@@ -33,7 +33,15 @@ if ( isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strpos($_SERVER['HTTP_X_FORWAR
 // 4. Dynamic Site URL Handling
 if ( isset($_SERVER['HTTP_HOST']) ) {
     $http_protocol = ( isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ) ? 'https://' : 'http://';
-    $site_port = getenv('WORDPRESS_SITE_PORT') ?: ( $_SERVER['HTTP_X_FORWARDED_PORT'] ?? '8080' );
+    $forwarded_port = $_SERVER['HTTP_X_FORWARDED_PORT'] ?? '';
+    $site_port = getenv('WORDPRESS_SITE_PORT') ?: '';
+
+    // Do not append standard ports to public URLs; this avoids redirects to :8080.
+    if ( empty($site_port) ) {
+        if ( $forwarded_port !== '80' && $forwarded_port !== '443' ) {
+            $site_port = $forwarded_port;
+        }
+    }
     $host = $_SERVER['HTTP_HOST'];
 
     if ( strpos($host, ':') === false && !empty($site_port) ) {
