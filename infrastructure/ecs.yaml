@@ -28,7 +28,7 @@ Parameters:
 
   DomainName:
     Type: String
-    Description: Primary domain name for the site (example: marmil.co)
+    Description: Primary domain name for the site
 
   SslCertificateArn:
     Type: String
